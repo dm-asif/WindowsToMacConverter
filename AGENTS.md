@@ -1,0 +1,4 @@
+# Working on Converter
+Read PROGRESS.md, ARCHITECTURE.md, RESEARCH.md and TEST_REPORT.md before editing. Preserve existing work. This is an offline Apple Silicon macOS application. Linux is for portable checks only. Keep Rust behind the versioned C ABI and SwiftUI work off the main thread.
+Never execute imports during analysis, weaken platform security, install Rosetta, silently download software or publish releases. Do not bundle third-party runtimes into the converter. Recheck provenance and redistribution terms before changing runtime policy. Keep secrets, local payloads and generated products out of source.
+Run scripts/test/check.sh and relevant platform tests. Update progress and evidence. Distinguish packaging, process exit, observed behavior and user-confirmed functionality. Never infer compatibility from static analysis.

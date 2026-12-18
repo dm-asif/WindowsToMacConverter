@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+ <linearGradient id="bg" x2=".72" y2="1"><stop stop-color="#3167bc"/><stop offset=".5" stop-color="#173b82"/><stop offset="1" stop-color="#101b49"/></linearGradient>
+ <linearGradient id="edge" x2="0" y2="1"><stop stop-color="#98ceff"/><stop offset="1" stop-color="#172b5e"/></linearGradient>
+ <linearGradient id="sky" x1=".25" y1="0" x2=".75" y2=".85"><stop stop-color="#b6fffb"/><stop offset="1" stop-color="#20d2d6"/></linearGradient>
+ <linearGradient id="paper" x2=".4" y2="1"><stop stop-color="white"/><stop offset="1" stop-color="#bdd7ff"/></linearGradient>
+ <filter id="shadow" x="-.4" y="-.4" width="1.8" height="2"><feGaussianBlur stdDeviation="21"/></filter>
+</defs>
+<rect x="108" y="132" width="808" height="810" rx="190" fill="#020e27" opacity=".38" filter="url(#shadow)"/>
+<rect x="100" y="100" width="824" height="824" rx="188" fill="url(#bg)" stroke="url(#edge)" stroke-width="6"/>
+<path d="M292 388H650V664H292Z" fill="#0b1330" opacity=".5" filter="url(#shadow)"/>
+<g fill="none" stroke-linejoin="round" stroke-linecap="round">
+<path d="M425 700H337Q265 700 265 628V397Q265 325 337 325H425" stroke="url(#paper)" stroke-width="72"/>
+<path d="M599 325H687Q759 325 759 397V628Q759 700 687 700H599" stroke="url(#sky)" stroke-width="72"/>
+<path d="M395 512H625M531 418L625 512L531 606" stroke="#061a47" stroke-width="72" opacity=".4" transform="translate(0 13)" filter="url(#shadow)"/>
+<path d="M395 512H625M531 418L625 512L531 606" stroke="white" stroke-width="64"/>
+</g></svg>

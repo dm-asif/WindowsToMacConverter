@@ -1,0 +1,37 @@
+name: Apple Silicon development build
+on: [workflow_dispatch, push]
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: macos-15
+    timeout-minutes: 45
+    steps:
+      - name: Require a native Apple Silicon host
+        run: |
+          test "$(uname -s)" = Darwin
+          test "$(uname -m)" = arm64
+          test "$(sysctl -n hw.optional.arm64)" = 1
+          uname -ms
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Prepare toolchain
+        run: rustup toolchain install 1.94.0 --profile minimal --component rustfmt,clippy
+      - name: Build and verify the app, bridge and disk image
+        run: scripts/release/build-arm64.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: Converter-arm64-development
+          if-no-files-found: error
+          path: |
+            dist/arm64.*/Converter-arm64.app.zip
+            dist/arm64.*/Converter-arm64.dmg
+            dist/arm64.*/Converter-Source.zip
+            dist/arm64.*/BUILD-STATUS.txt
+            dist/arm64.*/SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: mac-build-test-report
+          path: dist/arm64.*/Build-Test-Report.txt

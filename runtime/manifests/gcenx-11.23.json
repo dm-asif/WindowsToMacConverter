@@ -1,0 +1,11 @@
+{
+  "schema":1, "name":"Wine Devel", "version":"11.23", "macos_host":"x86_64",
+  "guests":["x86","x86_64"], "requires_rosetta":true, "minimum_macos":"10.15",
+  "source":"https://github.com/Gcenx/macOS_Wine_builds/releases/download/11.23/wine-devel-11.23-macos-x64.tar.xz",
+  "archive_sha256":"65b8b5c9a3efce2c9048e3f1210d2e16800266fd641b4ed608a74332fad23a40",
+  "tree_sha256":"e7c8e6a68e818e3083dee81d3e9506f48ee97b76df51e120bf4982bd4cfa376c",
+  "tree_bytes":1030448596, "entry_count":6198,
+  "license":"Wine LGPL-2.1-or-later plus third-party components. Redistribution not cleared.",
+  "components":["bin/wine","bin/wineserver","lib/wine/x86_64-unix/ntdll.so","lib/wine/i386-windows/kernel32.dll","lib/wine/x86_64-windows/kernel32.dll","lib/wine/x86_64-windows/wineboot.exe","lib/GStreamer.framework"],
+  "status":"Static inspection only. Apple Silicon launch pending."
+}

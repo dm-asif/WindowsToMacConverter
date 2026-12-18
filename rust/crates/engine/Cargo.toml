@@ -1,0 +1,15 @@
+[package]
+name = "engine"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+serde.workspace = true
+sha2 = "0.10.9"
+libc = "0.2"
+tempfile = "3"
+
+[dev-dependencies]
+goblin = { version = "0.10.7", default-features = false, features=["std", "pe32", "pe64"] }
