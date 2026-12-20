@@ -1,6 +1,12 @@
 # Converter build and test report
 
-**2026-12-18 UTC · Development snapshot · End-to-end proof pending**
+## 0.2.0 development checks
+
+On Linux, scripts/test/check.sh passed 21 Rust tests plus the CLI and C bridge checks. Clippy type-checked all Rust targets for Apple Silicon. The Swift frontend parsed the macOS sources. New tests exercise restart after setup, repeated launch selection, missing or replaced files, a legacy prefix, hash mismatch, links, delayed registry creation, malformed PE icon data, group mapping, DIB and PNG representations. Static analysis found usable icon data in Wine’s i386 regedit, notepad and cmd executables. No guest was run.
+
+The macOS suite adds a Finder icon conversion test. Consult the Actions log for native results. Actual setup, two subsequent runs after quitting, and comparison of the exported Finder icon on a real Mac are still manual checks.
+
+## Historical 0.1.0 snapshot · 2026-12-18 UTC
 
 The real launch and installation requirements are open. The available host was Debian GNU/Linux 13, x86_64. No macOS runner executed this project. Nothing has been signed, notarized, mounted or physically tested.
 

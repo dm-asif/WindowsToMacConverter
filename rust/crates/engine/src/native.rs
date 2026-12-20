@@ -211,22 +211,22 @@ fn private_dir(base: &Path, child: &str) -> Result<PathBuf> {
     }
     Ok(path)
 }
-/// Called only after the native consent dialog. Neither the CLI nor analyze can dispatch here.
-pub fn launch(app: &Path, support: &Path, j: &Job) -> Result<Value> {
-    let app = files::root(app)?;
-    verify(&app, j)?;
-    let res = app.join("Contents/Resources");
-    let f = files::open(&res.join("manifest.json"))?;
+pub(crate) fn read_manifest(app: &Path, j: &Job) -> Result<Manifest> {
+    verify(app, j)?;
+    let f = files::open(&app.join("Contents/Resources/manifest.json"))?;
     if f.metadata()?.len() > 65536 {
         return Err(fail("path", "Oversized manifest."));
     }
     let m: Manifest = serde_json::from_reader(f)?;
     m.validate()?;
-    let rt = m.runtime.unwrap_or_else(|| res.join("Wine Devel.app"));
-    let rt = files::root(&rt)?;
-    runtime::inspect(&rt, j)?;
-    prerequisites()?;
-    let base = m.linked_base.unwrap_or_else(|| res.join("Application"));
+    Ok(m)
+}
+
+fn source(app: &Path, m: &Manifest, j: &Job) -> Result<Input> {
+    let base = m
+        .linked_base
+        .clone()
+        .unwrap_or_else(|| app.join("Contents/Resources/Application"));
     let base = files::root(&base)?;
     let exe = base.join(&m.entry);
     let i = Input::load(if m.folder { &base } else { &exe }, j)?;
@@ -237,39 +237,135 @@ pub fn launch(app: &Path, support: &Path, j: &Job) -> Result<Value> {
             "Application files changed since packaging. Review and rebuild.",
         ));
     }
+    Ok(i)
+}
+
+/// Recover an old wrapper's payload without running the old launcher.
+pub fn inspect_wrapper(app: &Path, j: &Job) -> Result<Value> {
+    let app = files::root(app)?;
+    let m = read_manifest(&app, j)?;
+    let i = source(&app, &m, j)?;
+    Ok(json!({"input":if i.folder {i.base} else {i.exe()}, "runtime":m.runtime}))
+}
+
+fn working_exe(app: &Path, dir: &Path, m: &Manifest, j: &Job) -> Result<PathBuf> {
+    let i = source(app, m, j)?;
+    if m.mode == Mode::Linked {
+        return Ok(i.exe());
+    }
+    // Writable copy, published once outside the sealed app.
+    let data = dir.join("Application");
+    if !data.try_exists()? {
+        let stage = tempfile::Builder::new()
+            .prefix("first-run-")
+            .tempdir_in(dir)?;
+        let dest = stage.path().join("Application");
+        fs::create_dir(&dest)?;
+        if payload(&i, Some(&dest), &m.sha256, j)? != m.payload_digest {
+            return Err(fail(
+                "path",
+                "Payload changed while preparing the working copy.",
+            ));
+        }
+        publish(&dest, &data)?;
+    }
+    let actual = data.join(&m.entry);
+    if files::root(&actual)? != actual || files::hash(&actual, j)? != m.sha256 {
+        return Err(fail(
+            "launch",
+            "The working executable has changed. Rebuild from a trusted release.",
+        ));
+    }
+    Ok(actual)
+}
+
+use crate::installed::{self, Install, Plan, Target};
+
+#[derive(serde::Deserialize)]
+#[serde(tag = "action", rename_all = "lowercase", deny_unknown_fields)]
+pub enum Action {
+    Plan,
+    Choose,
+    Select { path: PathBuf },
+    Setup,
+    Retry,
+    Run { path: PathBuf, sha256: String },
+    Portable,
+}
+
+fn choices(install: &Install, j: &Job) -> Result<Value> {
+    Ok(json!({"kind":"choose", "drive":install.drive(), "candidates":install.candidates(j)?}))
+}
+
+/// Only the native launcher can request execution. Plan, Choose and Select never start Wine.
+pub fn launch(app: &Path, support: &Path, action: Action, j: &Job) -> Result<Value> {
+    let app = files::root(app)?;
+    let m = read_manifest(&app, j)?;
     fs::create_dir_all(support)?;
     let base = private_dir(&files::root(support)?, "Converter")?;
     let runs = private_dir(&base, "Runs")?;
-    let dir = private_dir(&runs, &m.id)?;
+    let dir = private_dir(&runs, m.run_id())?;
+    let _lock = File::open(&dir)?;
+    _lock
+        .try_lock()
+        .map_err(|_| fail("busy", "This application’s Wine folder is in use."))?;
     let prefix = private_dir(&dir, "Prefix")?;
-    let exe = if m.mode == Mode::Linked {
-        exe
-    } else {
-        // Give portable apps a writable directory without changing the signed bundle.
-        // One fresh, atomically published clone/copy per wrapper, then reuse it.
-        let data = dir.join("Application");
-        if !data.try_exists()? {
-            let stage = tempfile::Builder::new()
-                .prefix("first-run-")
-                .tempdir_in(&dir)?;
-            let dest = stage.path().join("Application");
-            fs::create_dir(&dest)?;
-            if payload(&i, Some(&dest), &m.sha256, j)? != m.payload_digest {
+    let install = Install {
+        dir: &dir,
+        source: &m.sha256,
+    };
+    let mut setup = false;
+    let target = if m.installer {
+        let plan = install.plan(j)?;
+        match action {
+            Action::Plan => {
+                return match plan {
+                    Plan::Setup => Ok(json!({"kind":"setup","path":m.entry})),
+                    Plan::Choose => choices(&install, j),
+                    Plan::Run(t) => Ok(json!({"kind":"run","path":t.path,"sha256":t.sha256})),
+                };
+            }
+            Action::Choose => return choices(&install, j),
+            Action::Select { path } => {
+                install.select(&path, j)?;
+                return Ok(json!({"kind":"saved"}));
+            }
+            Action::Run { path, sha256 } if matches!(&plan, Plan::Run(t) if t.path==path && t.sha256==sha256) => {
+                Some(Target { path, sha256 })
+            }
+            Action::Setup if plan == Plan::Setup => {
+                setup = true;
+                None
+            }
+            Action::Retry if plan == Plan::Choose => {
+                setup = true;
+                None
+            }
+            _ => {
                 return Err(fail(
-                    "path",
-                    "Payload changed while preparing the working copy.",
+                    "selection",
+                    "The saved launch choice changed. No program started.",
                 ));
             }
-            publish(&dest, &data)?;
         }
-        let actual = data.join(&m.entry);
-        if files::root(&actual)? != actual || files::hash(&actual, j)? != m.sha256 {
-            return Err(fail(
-                "launch",
-                "The working executable has changed. Rebuild from a trusted portable release.",
-            ));
+    } else {
+        match action {
+            Action::Plan => return Ok(json!({"kind":"portable","path":m.entry})),
+            Action::Portable => None,
+            _ => return Err(fail("request", "Invalid action for a portable app.")),
         }
-        actual
+    };
+    let rt = m
+        .runtime
+        .clone()
+        .unwrap_or_else(|| app.join("Contents/Resources/Wine Devel.app"));
+    let rt = files::root(&rt)?;
+    runtime::inspect(&rt, j)?;
+    prerequisites()?;
+    // Launching an installed program never needs the original linked setup files.
+    let exe = match target {
+        Some(ref saved) => install.resolve(&saved.path)?,
+        None => working_exe(&app, &dir, &m, j)?,
     };
     let log = dir.join("launch.log");
     // Replace the directory entry instead of truncating a prior guest-controlled file.
@@ -286,6 +382,7 @@ pub fn launch(app: &Path, support: &Path, j: &Job) -> Result<Value> {
     let bin = rt.join(runtime::WINE).join("bin");
     let path = std::env::join_paths([bin.as_path(), Path::new("/usr/bin"), Path::new("/bin")])
         .map_err(|_| fail("path", "Runtime path contains a colon."))?;
+    let stream = file.try_clone()?;
     let wine = || -> Result<Command> {
         let mut c = Command::new(bin.join("wine"));
         c.env_clear();
@@ -306,32 +403,48 @@ pub fn launch(app: &Path, support: &Path, j: &Job) -> Result<Value> {
             .env("WINEPREFIX", &prefix)
             .env("WINEDEBUG", "-all,err+all")
             .env("WINESERVER", bin.join("wineserver"))
-            .stdout(Stdio::from(file.try_clone()?))
-            .stderr(Stdio::from(file.try_clone()?));
+            .stdout(Stdio::from(stream.try_clone()?))
+            .stderr(Stdio::from(stream.try_clone()?));
         Ok(c)
     };
-    let initialized = dir.join("initialized-11.23");
-    if !initialized.is_file() || !prefix.join("system.reg").is_file() {
+    if !fs::symlink_metadata(prefix.join("system.reg")).is_ok_and(|m| m.is_file() && m.len() > 0) {
         let status = wait(
             wine()?.current_dir(&dir).args(["wineboot.exe", "--init"]),
             j,
             Some(180),
             "prefix",
         )?;
-        if !status.success() || !prefix.join("system.reg").is_file() {
+        writeln!(file, "wineboot returned {status}, waiting for registry")?;
+        if !status.success() {
             return Err(fail(
                 "prefix",
-                format!("Prefix initialization failed ({status})."),
+                format!("Wine initialization failed ({status})."),
             ));
         }
-        File::create_new(initialized).or_else(|e| {
-            if e.kind() == std::io::ErrorKind::AlreadyExists {
-                File::open(dir.join("initialized-11.23"))
-            } else {
-                Err(e)
-            }
-        })?;
+        installed::wait_registry(&prefix, Duration::from_secs(30), j)?;
     }
+    if setup {
+        install.write(None)?;
+    }
+    if let Some(saved) = target
+        && (install.resolve(&saved.path)? != exe || files::hash(&exe, j)? != saved.sha256)
+    {
+        return Err(fail(
+            "selection",
+            "The installed executable changed during verification.",
+        ));
+    }
+    writeln!(
+        file,
+        "Starting {} via Wine",
+        if setup {
+            "installer"
+        } else if m.installer {
+            "saved program"
+        } else {
+            "portable program"
+        }
+    )?;
     let s = wait(
         wine()?.current_dir(exe.parent().unwrap()).arg(&exe),
         j,
@@ -345,7 +458,82 @@ pub fn launch(app: &Path, support: &Path, j: &Job) -> Result<Value> {
             format!("Wine exited with {s}. See the launch log."),
         ));
     }
+    if setup {
+        return choices(&install, j);
+    }
     Ok(
-        json!({"log":log,"linked":m.mode==Mode::Linked,"status":"Wine exited successfully. Functionality unconfirmed."}),
+        json!({"kind":"finished","log":log,"linked":m.mode==Mode::Linked,"status":"Wine exited successfully. Functionality unconfirmed."}),
     )
+}
+
+/// Convert one bounded PE icon into all Finder and Retina representations.
+/// Only macOS image tools see the reconstructed image, never the original EXE.
+pub(crate) fn app_icon(ico: &[u8], output: &Path, j: &Job) -> Result<()> {
+    let tmp = tempfile::Builder::new()
+        .prefix("ConverterIcon-")
+        .tempdir()?;
+    let set = tmp.path().join("Application.iconset");
+    fs::create_dir(&set)?;
+    let (name, bytes) = match ico.get(22..) {
+        Some(png) if png.starts_with(b"\x89PNG\r\n\x1a\n") => ("source.png", png),
+        _ => ("source.ico", ico),
+    };
+    let source = tmp.path().join(name);
+    fs::write(&source, bytes)?;
+    for size in [16, 32, 128, 256, 512] {
+        for scale in [1, 2] {
+            j.check()?;
+            let suffix = if scale == 2 { "@2x" } else { "" };
+            let out = set.join(format!("icon_{size}x{size}{suffix}.png"));
+            let pixels = (size * scale).to_string();
+            let status = wait(
+                Command::new("/usr/bin/sips")
+                    .args(["-s", "format", "png", "-z", &pixels, &pixels])
+                    .arg(&source)
+                    .arg("--out")
+                    .arg(&out)
+                    .stdout(Stdio::null())
+                    .stderr(Stdio::null()),
+                j,
+                Some(15),
+                "icon",
+            )?;
+            if !status.success() || !out.is_file() {
+                return Err(fail("icon", "The EXE icon could not be decoded."));
+            }
+        }
+    }
+    let icns = tmp.path().join("AppIcon.icns");
+    tool(
+        Command::new("/usr/bin/iconutil")
+            .args(["-c", "icns"])
+            .arg(&set)
+            .arg("-o")
+            .arg(&icns),
+        j,
+        "icon",
+    )?;
+    let bytes = fs::read(icns)?;
+    if !bytes.starts_with(b"icns") || bytes.len() < 16 {
+        return Err(fail("icon", "Invalid application icon."));
+    }
+    fs::write(output, bytes)?;
+    Ok(())
+}
+
+#[cfg(test)]
+mod mac_tests {
+    use super::*;
+    #[test]
+    fn finder_icon_from_exe_resource() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dest = tmp.path().join("AppIcon.icns");
+        let mut ico = vec![0; 22];
+        ico.extend_from_slice(include_bytes!(
+            "../../../../macOS/Resources/AppIcon.iconset/icon_128x128.png"
+        ));
+        app_icon(&ico, &dest, &Job::default()).unwrap();
+        let data = fs::read(dest).unwrap();
+        assert!(data.starts_with(b"icns") && data.len() > 100);
+    }
 }

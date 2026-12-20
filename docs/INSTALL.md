@@ -1,8 +1,8 @@
 # Installation after Mac verification
 
-This snapshot contains source and test evidence only. There is no ready-to-install DMG in this delivery.
+For a successful Apple Silicon workflow, download the private **Converter-arm64-development** artifact and unzip it to find Converter-arm64.dmg.
 
-For a future verified build, check its origin, signing report and SHA-256 before opening it. Use an Apple Silicon Mac with an eligible version of macOS. The converter itself is arm64. Actual wrapping and launch with the selected Intel Wine build require Rosetta.
+Check its origin, signing report and SHA-256 before opening it. Use an Apple Silicon Mac with an eligible version of macOS. The converter itself is arm64. Actual wrapping and launch with the selected Intel Wine build require Rosetta.
 
 1. Open Converter-arm64.dmg and drag Converter.app into Applications.
 2. Eject the disk image and start Converter from Applications.

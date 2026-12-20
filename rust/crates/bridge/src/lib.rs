@@ -76,7 +76,39 @@ pub unsafe extern "C" fn cv1_launch_confirmed(
                 .map(std::path::Path::new)
                 .map_err(|_| fail("path", "Invalid UTF-8."))
         };
-        engine::native::launch(path(app)?, path(support)?, unsafe { &*p })
+        engine::native::launch(
+            path(app)?,
+            path(support)?,
+            engine::native::Action::Portable,
+            unsafe { &*p },
+        )
+    })
+}
+/// # Safety
+/// Native launcher only. Supply a live job, two valid UTF-8 C strings and
+/// len readable request bytes. Execution actions require prior user consent.
+/// Return value must be released once with cv1_free.
+#[cfg(target_os = "macos")]
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn cv2_launch_action(
+    p: *const Job,
+    app: *const c_char,
+    support: *const c_char,
+    bytes: *const u8,
+    len: usize,
+) -> *mut c_char {
+    protect(|| {
+        if p.is_null() || app.is_null() || support.is_null() || bytes.is_null() || len > 65536 {
+            return Err(fail("request", "Invalid launch request."));
+        }
+        let path = |s| {
+            unsafe { std::ffi::CStr::from_ptr(s) }
+                .to_str()
+                .map(std::path::Path::new)
+                .map_err(|_| fail("path", "Invalid UTF-8."))
+        };
+        let action = serde_json::from_slice(unsafe { std::slice::from_raw_parts(bytes, len) })?;
+        engine::native::launch(path(app)?, path(support)?, action, unsafe { &*p })
     })
 }
 /// # Safety

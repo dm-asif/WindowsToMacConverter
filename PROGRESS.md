@@ -1,4 +1,10 @@
-# Progress · 2026-12-18
+# Progress
+
+## 0.2.0 · Install once and EXE icons
+
+Added a persistent installed-program choice, upgrade of a previous wrapper using its existing Wine folder, a wait for delayed registry creation, app lookup after a DMG copy and EXE icon extraction before signing. No Wine payload is included. See the latest test notes and [Mac checks](docs/MAC_TEST.md). A native build alone cannot prove a Windows installer works.
+
+## 0.1.0 · Historical snapshot, 2026-12-18
 
 ## Last verified milestone
 

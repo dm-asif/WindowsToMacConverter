@@ -120,7 +120,20 @@ fn unsupported_guests_and_installer() {
     let pos = pe(&b);
     let f = d.path().join("setup.exe");
     fs::write(&f, &b).unwrap();
-    assert!(!analyze(&f, &Job::default()).unwrap().blockers.is_empty());
+    for name in ["setup.exe", "vlc-3.0.24-win32.exe", "VLC-3.0.24-WIN64.EXE"] {
+        let exe = d.path().join(name);
+        fs::write(&exe, &b).unwrap();
+        let a = analyze(&exe, &Job::default()).unwrap();
+        assert!(a.installer_hint && a.blockers.is_empty());
+    }
+    let uninstaller = d.path().join("uninstall.exe");
+    fs::write(&uninstaller, &b).unwrap();
+    assert!(
+        !analyze(&uninstaller, &Job::default())
+            .unwrap()
+            .blockers
+            .is_empty()
+    );
     b[pos + 4..pos + 6].copy_from_slice(&0xaa64u16.to_le_bytes());
     let f = d.path().join("arm.exe");
     fs::write(&f, b).unwrap();

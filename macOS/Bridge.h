@@ -13,3 +13,4 @@ uint64_t cv1_files(const ConverterJob *);
 char *cv1_request(const ConverterJob *, const uint8_t *, size_t);
 char *cv1_launch_confirmed(const ConverterJob *, const char *bundle, const char *support);
 void cv1_free(char *);
+char *cv2_launch_action(const ConverterJob *, const char *bundle, const char *support, const uint8_t *, size_t);

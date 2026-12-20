@@ -98,6 +98,26 @@ struct ContentView: View {
                 GroupBox {
                     VStack(alignment: .leading, spacing: 14) {
                         TextField("Application name", text: $model.name)
+                        HStack {
+                            Text("Icon").foregroundStyle(.secondary)
+                            Text(model.iconEXE?.lastPathComponent ?? (report.icon_available ? "Original EXE" : "Converter default"))
+                                .lineLimit(1).truncationMode(.middle)
+                            Spacer()
+                            if model.iconEXE != nil { Button("Reset") { model.iconEXE = nil } }
+                            Button("Choose Icon EXE…", action: model.chooseIconEXE)
+                        }
+                        Picker("Program", selection: $model.installer) {
+                            Text("Portable EXE").tag(false)
+                            Text("Install once").tag(true)
+                        }.pickerStyle(.segmented)
+                        .disabled(report.installer_hint || model.previousApp != nil)
+                        if let previous = model.previousApp {
+                            Text("Reusing the Wine folder from " + previous.lastPathComponent + ". Keep the old app closed. Select the installed EXE when the new app opens.")
+                                .font(.callout)
+                        } else if model.installer {
+                            Text("Run setup once on this Mac. Save the installed EXE, then reopen the same app to launch it. Allow extra disk space for installation.")
+                                .font(.callout)
+                        }
                         Picker("Package", selection: $model.mode) {
                             ForEach(ExportMode.allCases) { Text($0.title).tag($0) }
                         }.pickerStyle(.segmented)
@@ -134,10 +154,12 @@ struct ContentView: View {
                 Image(systemName: "square.and.arrow.down.on.square")
                     .font(.system(size: 44, weight: .light)).foregroundStyle(.tint)
                 Text("Drop a Windows app here").font(.title2.weight(.medium))
-                Text("Choose a portable EXE or a folder with one EXE and its files.")
+                Text("Choose a setup EXE, a portable EXE or a folder with one EXE.")
                     .foregroundStyle(.secondary).multilineTextAlignment(.center)
                 Button("Choose EXE or Folder…", action: model.chooseInput)
                     .buttonStyle(.borderedProminent).controlSize(.large)
+                Button("Upgrade Existing Installer App…") { model.upgrade() }
+                    .help("Reuse the Wine folder from an earlier Converter app that starts setup every time")
                 Text("Analysis stays on this Mac and never runs the program.").font(.caption)
             }.padding(36).frame(maxWidth: .infinity, minHeight: 280)
             .background(Color.accentColor.opacity(over ? 0.12 : 0.035), in: RoundedRectangle(cornerRadius: 18))
@@ -224,16 +246,24 @@ struct ContentView: View {
 
     private func productRow(_ product: Product) -> some View {
         HStack {
-            Image(systemName: product.path.hasSuffix(".dmg") ? "externaldrive" : "app").font(.title2)
+            let destination = model.preferredURL(for: product)
+            Image(nsImage: NSWorkspace.shared.icon(forFile: destination.path))
+                .resizable().frame(width: 36, height: 36)
             VStack(alignment: .leading, spacing: 4) {
-                Text(product.url.lastPathComponent).font(.headline)
+                Text(destination.lastPathComponent).font(.headline)
+                if product.originalIcon == false {
+                    Text("Default icon · No usable EXE icon").font(.caption).foregroundStyle(.secondary)
+                }
                 Text("\(product.mode.capitalized) · Packaged · \(product.date?.formatted() ?? "")")
                     .font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Open") { model.open(product) }
+            Button(destination.pathExtension == "dmg" ? "Open DMG" : "Open App") { model.open(product) }
             Menu {
-                Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([product.url]) }
+                Button("Reveal in Finder") { NSWorkspace.shared.activateFileViewerSelecting([destination]) }
+                if destination.pathExtension == "app" {
+                    Button("Upgrade Installer App…") { model.upgrade(destination) }
+                }
                 Button("Copy EXE SHA-256") {
                     NSPasteboard.general.clearContents()
                     NSPasteboard.general.setString(product.hash ?? "", forType: .string)
