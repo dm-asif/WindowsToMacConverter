@@ -131,12 +131,40 @@ pub struct Manifest {
     pub linked_base: Option<PathBuf>,
     pub folder: bool,
     pub payload_digest: String,
+    #[serde(default)]
+    pub installer: bool,
+    #[serde(default)]
+    pub original_icon: bool,
+    #[serde(default)]
+    pub previous_id: Option<String>,
 }
 impl Manifest {
+    pub fn run_id(&self) -> &str {
+        self.previous_id.as_deref().unwrap_or(&self.id)
+    }
+    pub fn reuse(&mut self, previous: &Self) -> Result<()> {
+        previous.validate()?;
+        if !self.installer
+            || self.sha256 != previous.sha256
+            || self.payload_digest != previous.payload_digest
+            || self.entry != previous.entry
+            || self.folder != previous.folder
+            || self.arch != previous.arch
+        {
+            return Err(fail(
+                "path",
+                "The selected wrapper and installer do not match. Keep the original files intact.",
+            ));
+        }
+        self.previous_id = Some(previous.run_id().to_owned());
+        self.validate()
+    }
     pub fn validate(&self) -> Result<()> {
         crate::safe_relative(&self.entry)?;
         let digest = |s: &str| s.len() == 64 && s.bytes().all(|c| c.is_ascii_hexdigit());
-        if self.schema != 1
+        if self.previous_id.as_ref().is_some_and(|id| {
+            !self.installer || id.len() != 32 || !id.bytes().all(|c| c.is_ascii_hexdigit())
+        }) || self.schema != 1
             || !digest(&self.sha256)
             || !digest(&self.payload_digest)
             || self.id.len() != 32
@@ -219,7 +247,30 @@ fn assemble(
     files::copy(&r.launcher, &launcher, j)?;
     fs::set_permissions(&launcher, fs::Permissions::from_mode(0o755))?;
     runtime::macho(&launcher, 0x0100000c)?;
-    files::copy(&r.icon, &res.join("AppIcon.icns"), j)?;
+    let icon = res.join("AppIcon.icns");
+    #[cfg(target_os = "macos")]
+    let original_icon = {
+        let custom = r
+            .icon_exe
+            .as_ref()
+            .map(|exe| analysis::analyze(exe, j))
+            .transpose()?;
+        let image = custom.as_ref().unwrap_or(a).icon.as_deref();
+        let result = image.is_some_and(|bytes| crate::native::app_icon(bytes, &icon, j).is_ok());
+        j.check()?;
+        if custom.is_some() && !result {
+            return Err(fail(
+                "icon",
+                "The selected icon EXE has no readable icon. Choose another file or use the default.",
+            ));
+        }
+        result
+    };
+    #[cfg(not(target_os = "macos"))]
+    let original_icon = false;
+    if !original_icon {
+        files::copy(&r.icon, &icon, j)?;
+    }
     let base = res.join("Application");
     let to = if r.mode != Mode::Linked {
         fs::create_dir(&base)?;
@@ -231,7 +282,16 @@ fn assemble(
     let mut random = [0u8; 16];
     std::io::Read::read_exact(&mut fs::File::open("/dev/urandom")?, &mut random)?;
     let id = format!("{:032x}", u128::from_be_bytes(random));
+    if a.installer_hint && !r.installer {
+        return Err(fail(
+            "unsupported",
+            "Select Install once for this installer.",
+        ));
+    }
     let m = Manifest {
+        installer: r.installer,
+        original_icon,
+        previous_id: None,
         schema: 1,
         id: id.clone(),
         mode: r.mode,
@@ -243,6 +303,14 @@ fn assemble(
         linked_base: (r.mode == Mode::Linked).then(|| i.base.clone()),
         folder: i.folder,
         payload_digest,
+    };
+    #[cfg(target_os = "macos")]
+    let m = if let Some(old) = &r.previous_app {
+        let mut upgraded = m;
+        upgraded.reuse(&crate::native::read_manifest(&files::root(old)?, j)?)?;
+        upgraded
+    } else {
+        m
     };
     m.validate()?;
     fs::write(res.join("manifest.json"), serde_json::to_vec_pretty(&m)?)?;
@@ -347,7 +415,7 @@ pub fn build(r: &Request, j: &Job) -> Result<Value> {
         j.check()?;
         native::publish(&product, &target)?;
         Ok(
-            json!({"path":target,"status":"Packaging successful","id":m.id,"mode":m.mode,"signing":"ad hoc","notarized":false,"launch_tested":false}),
+            json!({"path":target,"status":"Packaging successful","runID":m.run_id(),"originalIcon":m.original_icon,"installer":m.installer,"id":m.id,"mode":m.mode,"signing":"ad hoc","notarized":false,"launch_tested":false}),
         )
     }
 }
@@ -420,6 +488,24 @@ mod tests {
             let mut parsed: Manifest =
                 serde_json::from_slice(&fs::read(res.join("manifest.json")).unwrap()).unwrap();
             parsed.validate().unwrap();
+            // Import a v1 manifest, retaining its data ID but not its bundle ID.
+            let mut legacy = serde_json::to_value(&m).unwrap();
+            legacy.as_object_mut().unwrap().remove("installer");
+            legacy.as_object_mut().unwrap().remove("original_icon");
+            legacy.as_object_mut().unwrap().remove("previous_id");
+            let old: Manifest = serde_json::from_value(legacy).unwrap();
+            assert!(!old.installer);
+            assert!(parsed.reuse(&old).is_err());
+            parsed.installer = true;
+            parsed.id = "1".repeat(32);
+            parsed.reuse(&old).unwrap();
+            assert_eq!(parsed.run_id(), old.id);
+            assert_ne!(parsed.id, old.id);
+            parsed.payload_digest = "0".repeat(64);
+            assert!(parsed.reuse(&old).is_err());
+            parsed.previous_id = Some("../".into());
+            assert!(parsed.validate().is_err());
+            parsed.previous_id = None;
             parsed.entry = "../other.exe".into();
             assert!(parsed.validate().is_err());
             parsed.entry = m.entry;

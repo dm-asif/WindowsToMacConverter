@@ -1,23 +1,22 @@
-# Progress · 2026-12-18
+# Progress
 
-## Last verified milestone
+## 0.2.0 · Current development milestone
 
-The Linux x86_64 host completed static analysis on four project-built Windows executables. Fifteen Rust tests and the independent C and CLI checks passed. The runtime archive, extracted inventory and single-byte corruption test were verified. ARM64-specific Rust compiled through Clippy type checking. See [the test report](TEST_REPORT.md).
+The v0.2.0 implementation adds a saved installed-program selection in per-wrapper state, reuses a previous generated wrapper's Wine folder when upgrading, waits for Wine registry creation, locates matching apps after a DMG copy, and extracts a Windows EXE icon before signing with a default-icon fallback. See [the user guide](docs/USER_GUIDE.md) and [changelog](CHANGELOG.md).
 
-## Implemented
+The [Apple Silicon development build](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828684) and [Engine and security](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828714) workflows succeeded for commit `3a44c9ce3db6be65b3af105ebc2ac6534e676de4`. The artifact's checksums and version were verified locally; it is ad hoc signed and not notarized. The artifact has not been installed or opened in this verification. Detailed evidence and remaining checks are in [TEST_REPORT.md](TEST_REPORT.md).
 
-* Local project initialized, source and research documented. Locked Rust workspace with engine, C static bridge and developer CLI. Original Win32 GUI and console fixtures for x86 and x64.
-* PE inspection, import hints, basic blockers, resource type detection, runtime anchoring, streaming SHA-256, path controls, conservative storage model, cancellation and transactional bundle assembly. All supported modes share the engine.
-* Native SwiftUI source, launch consent, prefix setup, local logs, APFS fallback, image verification and app metadata. Xcode project, icon, developer signing and optional Developer ID release workflow. These paths require a Mac.
-* Read-only CI permissions, locked toolchains, tests, dependency inventory, notices, shell release automation, reproducible source ZIP and Mac test instructions.
+The project owner reports observing VLC.exe running through Wine. This is user-reported execution, separate from CI; it does not establish that every v0.2.0 feature has been tested or that other Windows applications work. The project remains experimental. Do not claim universal compatibility, notarization, production readiness or standalone operation.
 
-## Blockers and next verification
+## 0.1.0 · Historical build and inspection
 
-No Apple SDK, Xcode, hdiutil, codesign, Apple Silicon host, configured GitHub project or physical M4 session was available. CI was authored only. No signing keys were used. Run [the build](docs/BUILD.md), then the [M4 procedure](docs/MAC_TEST.md). Record signed artifact hashes, actual Gatekeeper assessments, execution evidence and storage measurements here and in COMPATIBILITY.md. The private runtime copy is experimental and cannot be labeled standalone until a second eligible Mac passes without Converter or shared Wine.
+The earlier 2026-12-18 build passed Apple Silicon CI and a local read-only DMG inspection. Its ad hoc, unnotarized app was rejected by `spctl`; it was not installed or launched, and no Windows guest or fixture was executed. This evidence is not a Gatekeeper result for v0.2.0.
 
-## Known limitations
+## Current limitations and next evidence
 
-* One portable EXE per operation. No reliable installer classification, MSI, services, drivers, packaged apps, anti-cheat, multi-EXE selection or registry automation. Resource type detection does not extract product strings or icons. DLL hints are direct, unverified and incomplete. No dependency installation, game profiles, backend switching or automatic fixes.
-* One exact Wine specimen. No approved redistributable runtime, installer, dependency cache, updater, rollback, shared-runtime removal, external prefix selector or advanced configuration. Rosetta is a system requirement. The Windows ARM64 path is blocked. Newer macOS releases need a fresh evaluation.
-* No native execution or visual confirmation. SwiftUI compile issues, Gatekeeper rejection, dylib lookup, signing and mounted image behavior remain possible. A canceled job can wait for an in-flight system call or a safe detach. Crash recovery is manual. Launch history is local and does not grade functionality.
-* No verified converter app, installer, standalone sample or compatibility claims. The release remains in development.
+- The pinned Wine Devel 11.23 runtime is external and not included. It requires Rosetta on this Apple Silicon profile; Converter does not install Rosetta or download software.
+- Installer classification is heuristic. The user must choose the installed program. MSI, services, drivers, packaged applications, DRM-dependent programs, and Windows ARM64 are unsupported or out of scope.
+- CI packaging and user-reported VLC execution do not establish GUI behavior for all applications, complete install-once/upgrade regression coverage, relocation, private-copy portability, or operation on another Mac.
+- There is no public release download. A development artifact is not notarized and must not be presented as a trusted installer.
+
+Continue with the explicit, consent-based procedure in [docs/MAC_TEST.md](docs/MAC_TEST.md). Record configuration-specific results in [COMPATIBILITY.md](COMPATIBILITY.md); do not infer compatibility from static analysis, a package build, or process exit alone.

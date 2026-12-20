@@ -3,6 +3,7 @@ use crate::{
     files::{self, Input},
 };
 use serde::Serialize;
+mod icon;
 use std::{collections::BTreeSet, fs::File, os::unix::fs::FileExt, path::Path};
 
 #[derive(Serialize, Debug)]
@@ -14,6 +15,10 @@ pub struct Import {
 }
 #[derive(Serialize, Debug)]
 pub struct Report {
+    pub installer_hint: bool,
+    pub icon_available: bool,
+    #[serde(skip)]
+    pub icon: Option<Vec<u8>>,
     pub name: String,
     pub entry: String,
     pub sha256: String,
@@ -315,6 +320,7 @@ pub fn inspect(input: &Input, j: &Job) -> Result<Report> {
         }
         pe.dirs[i] = (r, n);
     }
+    let icon = pe.primary_icon().ok();
     let subsystem_id = word(&opt, 68);
     let subsystem = match subsystem_id {
         1 => "native",
@@ -343,12 +349,15 @@ pub fn inspect(input: &Input, j: &Job) -> Result<Report> {
     if !matches!(arch, "x86" | "x86_64") {
         blockers.push("The selected Wine profile requires Windows x86 or x64.".into())
     }
-    if ["setup", "install", "unins"]
-        .iter()
-        .any(|s| name.to_lowercase().contains(s))
-    {
+    let lower = name.to_lowercase();
+    let installer_hint = lower.contains("setup")
+        || lower.contains("install")
+        || (lower.starts_with("vlc-") && (lower.contains("-win32") || lower.contains("-win64")));
+    if lower.starts_with("unins") || lower.starts_with("uninst") {
+        blockers.push("An uninstaller cannot be used as the app.".into());
+    } else if installer_hint {
         indicators.insert("Possible installer");
-        blockers.push("Possible installer. Only portable applications are supported.".into())
+        warnings.push("This looks like an EXE installer. Use Install once and choose the installed program after setup.".into());
     }
     if pe.dirs[14].0 != 0 {
         indicators.insert(".NET CLR header");
@@ -459,6 +468,9 @@ pub fn inspect(input: &Input, j: &Job) -> Result<Report> {
         "Analysis complete"
     };
     Ok(Report {
+        icon_available: icon.is_some(),
+        icon,
+        installer_hint,
         name,
         entry: input.entry.to_string_lossy().into_owned(),
         sha256: files::hash(&path, j)?,
