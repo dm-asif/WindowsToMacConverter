@@ -10,6 +10,8 @@ The native workflow's Rust results were 1 bridge unit test, 9 engine unit tests,
 
 The uploaded `Converter-arm64-development` artifact (ID `17380282292`) and `mac-build-test-report` artifact (ID `17380137621`) were downloaded. SHA256SUMS verified `Converter-arm64.app.zip`, `Converter-arm64.dmg`, and `Converter-Source.zip`. The app bundle metadata reports version 0.2.0, build 2, and minimum macOS 14.0. `BUILD-STATUS.txt` says development build, ad hoc signature, not notarized. The app archive contains Converter and LauncherTemplate; it contains no VLC executable or Wine runtime. The source archive has 82 entries and no prompt/handoff documents. No app was installed or launched during this inspection.
 
+After the documentation cleanup was merged, main commit `4dc36392f2f490f3cf475434dc6fbb106dce61ba` passed [Apple Silicon development build](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50665754466) and [Engine and security](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50665754436). The corresponding `Converter-arm64-development` artifact (ID `17381069357`) was downloaded. Its SHA256SUMS passed for the app ZIP, DMG and source ZIP. The embedded bundle is version 0.2.0/build 2 with minimum macOS 14.0. The cleaned source archive includes the bug-report issue form and omits the removed prompts and handoff files. No app was installed or launched.
+
 ## Owner-reported Windows execution
 
 The project owner reports observing `VLC.exe` running through Wine. This is separate from CI evidence and is not independently reproduced here. No test protocol, logs, exact runtime/version tuple or other compatibility matrix is asserted by that report. It does not establish end-to-end testing of all 0.2.0 changes or broad VLC compatibility.

@@ -6,7 +6,7 @@ WindowsToMacConverter is an offline-first SwiftUI application with a Rust analys
 
 ## Download status
 
-**There is no public release download yet.** The verified 0.2.0 development artifact is currently available only from its private [Apple Silicon Actions run](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828684), and is ad hoc signed and not notarized. It is not a trusted public installer. Keep macOS security protections enabled; if Gatekeeper rejects a build, stop.
+**Version 0.2.0 is a development prerelease.** [Download the Apple Silicon DMG](https://github.com/dm-asif/WindowsToMacConverter/releases/download/v0.2.0/Converter-0.2.0-arm64.dmg) or view the [versioned release page](https://github.com/dm-asif/WindowsToMacConverter/releases/tag/v0.2.0). This build is ad hoc signed and not notarized; it is not a trusted, production-ready installer. Keep macOS security protections enabled; if Gatekeeper rejects the app, stop.
 
 ## What it supports
 
@@ -21,7 +21,7 @@ The app and launcher are arm64. The current profile targets Apple Silicon Macs o
 
 ## Status and evidence
 
-The 0.2.0 app and DMG were built successfully by the [Apple Silicon workflow](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828684) at commit `3a44c9ce3db6be65b3af105ebc2ac6534e676de4`. The companion [Engine and security workflow](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828714) also succeeded. CI checks include Rust tests, lint/formatting, ARM64 Rust type checking, native app/bridge packaging checks, signatures, architectures and DMG integrity. The artifact checksums and embedded version were verified after download. These are build and packaging checks, not broad Windows-application compatibility tests.
+The reviewed 0.2.0 source was built successfully by the [Apple Silicon workflow](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50665754466) at main commit `4dc36392f2f490f3cf475434dc6fbb106dce61ba`. The companion [Engine and security workflow](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50665754436) also succeeded. CI checks include Rust tests, lint/formatting, ARM64 Rust type checking, native app/bridge packaging checks, signatures, architectures and DMG integrity. The artifact checksums and embedded version were verified after download. These are build and packaging checks, not broad Windows-application compatibility tests.
 
 The project owner reports observing `VLC.exe` running through Wine. That is a user-reported observation, not an automated CI result or an independently reproduced test. It does not establish that every 0.2.0 feature has been tested end to end. The included project-built test fixtures have not been run as Windows programs. See the [test report](TEST_REPORT.md) and [compatibility register](COMPATIBILITY.md).
 
@@ -29,7 +29,7 @@ This is experimental software, not production-ready or universally compatible. W
 
 ## Install and use
 
-No public installer is available yet. Do not use the private Actions artifact as a public download. When an appropriately trusted build is available, follow [installation guidance](docs/INSTALL.md) and keep Gatekeeper, SIP and other macOS protections enabled. If macOS rejects an app or runtime, stop rather than weakening system security.
+Follow [installation guidance](docs/INSTALL.md) before opening the development prerelease. Keep Gatekeeper, SIP and other macOS protections enabled. If macOS rejects an app or runtime, stop rather than weakening system security.
 
 The [user guide](docs/USER_GUIDE.md) covers portable EXEs, setup installers, **Install once**, reopening an app, upgrading an older wrapper, EXE icons and export modes. An installer does not become a working Mac app simply because packaging succeeded; select and verify its installed Windows program explicitly.
 

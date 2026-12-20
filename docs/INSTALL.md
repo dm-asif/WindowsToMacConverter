@@ -1,8 +1,8 @@
 # Installation
 
-## Current availability
+## Version 0.2.0 development prerelease
 
-There is no public release download yet. The v0.2.0 GitHub Actions artifact is a development build, ad hoc signed and not notarized; it is not an official public installer. Do not install it as a trusted release. Keep Gatekeeper and other macOS protections enabled. If macOS rejects an app or runtime, stop.
+Download the [versioned v0.2.0 release](https://github.com/dm-asif/WindowsToMacConverter/releases/tag/v0.2.0) or its [direct Apple Silicon DMG](https://github.com/dm-asif/WindowsToMacConverter/releases/download/v0.2.0/Converter-0.2.0-arm64.dmg). This is a development build, ad hoc signed and not notarized; it is not an official production-ready installer. Keep Gatekeeper and other macOS protections enabled. If macOS rejects an app or runtime, stop.
 
 ## When a trusted build is available
 

@@ -28,7 +28,7 @@ The release command checks the Rust suite, compiles Release via xcodebuild, veri
 
 The Apple Silicon workflow runs on pushes and manual dispatch; it first verifies that the macOS runner is arm64. The Engine and security workflow runs on pushes, pull requests and manual dispatch, using Ubuntu for portable checks and the ARM64 Rust type check. Both workflows use read-only repository permissions and do not install Wine or execute Windows programs. They build CI artifacts only; they do not change repository visibility or publish GitHub Releases. GitHub artifacts require repository access and expire according to GitHub's retention policy.
 
-The latest verified v0.2.0 runs were [Apple Silicon development build](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828684) and [Engine and security](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828714), both at commit `3a44c9ce3db6be65b3af105ebc2ac6534e676de4`. The build artifact is ad hoc signed and not notarized. There is no public release download yet; do not treat a private Actions artifact as one.
+The initial v0.2.0 source-build runs were [Apple Silicon development build](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828684) and [Engine and security](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828714), both at commit `3a44c9ce3db6be65b3af105ebc2ac6534e676de4`. The current release assets are built from the reviewed main-branch source revision identified in `TEST_REPORT.md`; the build is ad hoc signed and not notarized. Use only the tagged release assets and their matching SHA256SUMS, not expiring Actions artifacts.
 
 ## Signing
 
