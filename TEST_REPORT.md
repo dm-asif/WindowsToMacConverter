@@ -1,5 +1,25 @@
 # Converter build and test report
 
+## First real CI build and local artifact inspection · 2026-12-18
+
+One push to `main` at source revision `5d6754a4db8e13a5890308e9db65496c45948026` produced successful [Apple Silicon development build](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50261030422) and [Engine and security](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50261030427) workflows in the private [WindowsToMacConverter repository](https://github.com/dm-asif/WindowsToMacConverter). Both completed with conclusion `success`.
+
+### CI evidence
+
+The macOS workflow host was Darwin arm64, macOS 15.8.3 (24H241), Xcode 16.4 (16F6), Rust 1.94.0. The build, Swift/Rust bridge smoke test, mounted-app signature and architecture checks, and DMG integrity verification passed. Both the app executable and `LauncherTemplate` were arm64.
+
+The Engine and security workflow passed Rust tests (15 passed), formatting and lint, ARM64 Rust type checking, security audit, and source packaging. The CI report records the 15 Rust tests; the build report records bridge and app packaging checks.
+
+The uploaded `Converter-arm64-development` artifact was downloaded and inspected locally. Its files are `Converter-arm64.dmg`, `Converter-arm64.app.zip`, `Converter-Source.zip`, `BUILD-STATUS.txt`, and `SHA256SUMS`. The manifest checksums verified locally. `BUILD-STATUS.txt` explicitly identifies a development build, ad hoc signed, and not notarized. The artifact contains a DMG; no sample converted app was generated.
+
+### Local host-level DMG inspection (not application acceptance)
+
+On the local Mac mini (Mac16,10, Apple M4, 16 GB, macOS 27.2.1 (26B131)), the downloaded DMG checksum passed and `hdiutil verify` reported `VALID`. A read-only mount showed the Applications shortcut, valid `Info.plist` and icon, arm64 app and launcher binaries, and valid app and launcher signatures. The volume detached cleanly. `spctl --assess --type execute --verbose` rejected the ad-hoc, unnotarized app.
+
+No app installation, app launch, guest launch, or Windows fixture execution was attempted. This local inspection verifies the downloaded disk image and mounted bundle only; it is not a physical compatibility test or user acceptance. GUI behavior, Gatekeeper acceptance, Wine execution, console/GUI fixture results, relocation, and standalone compatibility remain unverified. Security remains enabled. This development build is not release-ready or notarized.
+
+## Previous Linux-only baseline (before the first real CI build)
+
 **2026-12-18 UTC · Development snapshot · End-to-end proof pending**
 
 The real launch and installation requirements are open. The available host was Debian GNU/Linux 13, x86_64. No macOS runner executed this project. Nothing has been signed, notarized, mounted or physically tested.
