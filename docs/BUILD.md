@@ -26,7 +26,9 @@ The release command checks the Rust suite, compiles Release via xcodebuild, veri
 
 ## CI
 
-Place the **contents** of WindowsToMacConverter at the root of a private repository where you are authorized to build. A push starts both workflows. You can also select **Actions → Apple Silicon development build → Run workflow**. The job requires macos-15 to report arm64. A runner mismatch stops the job. After success, download Converter-arm64-development and mac-build-test-report from that run, then extract the outer artifact ZIP. The separate Engine and security job runs on Ubuntu, including Clippy, RustSec audit and an ARM64 Rust check. Neither workflow installs Wine, executes the EXEs, makes a release public or signs with your Apple identity. The CI environment and the uploaded artifacts require normal GitHub access. This project was initialized locally with no linked remote.
+The Apple Silicon workflow runs on pushes and manual dispatch; it first verifies that the macOS runner is arm64. The Engine and security workflow runs on pushes, pull requests and manual dispatch, using Ubuntu for portable checks and the ARM64 Rust type check. Both workflows use read-only repository permissions and do not install Wine or execute Windows programs. They build CI artifacts only; they do not change repository visibility or publish GitHub Releases. GitHub artifacts require repository access and expire according to GitHub's retention policy.
+
+The latest verified v0.2.0 runs were [Apple Silicon development build](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828684) and [Engine and security](https://github.com/dm-asif/WindowsToMacConverter/actions/runs/50661828714), both at commit `3a44c9ce3db6be65b3af105ebc2ac6534e676de4`. The build artifact is ad hoc signed and not notarized. There is no public release download yet; do not treat a private Actions artifact as one.
 
 ## Signing
 
@@ -41,7 +43,9 @@ cargo clippy --manifest-path rust/Cargo.toml --locked --workspace --all-targets 
 python3 scripts/release/source.py dist/Converter-Source.zip
 ```
 
-Source packaging uses exclusive creation. Select a fresh output name for a second run. Regenerate dependency notices and the CycloneDX inventory with Python 3.11+ via scripts/release/inventory.py after cargo fetch --locked in rust. Use Zig 0.14.1 with scripts/test/fixtures.sh to reproduce the project's freestanding test EXEs into build/fixtures. This tool is unnecessary for ordinary builds.
+Source packaging uses exclusive creation. Select a fresh output name for a second run. It includes the source, public engineering documentation, workflows, issue templates and four project-built test fixtures; it excludes build products, caches, personal payloads, AI handoff prompts and Wine. Regenerate dependency notices and the CycloneDX inventory with Python 3.11+ via scripts/release/inventory.py after cargo fetch --locked in rust. Use Zig 0.14.1 with scripts/test/fixtures.sh to reproduce the project's freestanding test EXEs into build/fixtures. This tool is unnecessary for ordinary builds.
+
+Analysis and tests must not execute imported Windows programs. Keep the pinned runtime validation, code signatures and platform protections intact. Recheck upstream provenance and redistribution terms before changing runtime policy or packaging third-party software.
 
 ## Developer CLI
 

@@ -1,14 +1,17 @@
-# Installation after Mac verification
+# Installation
 
-This snapshot contains source and test evidence only. There is no ready-to-install DMG in this delivery.
+## Current availability
 
-For a future verified build, check its origin, signing report and SHA-256 before opening it. Use an Apple Silicon Mac with an eligible version of macOS. The converter itself is arm64. Actual wrapping and launch with the selected Intel Wine build require Rosetta.
+There is no public release download yet. The v0.2.0 GitHub Actions artifact is a development build, ad hoc signed and not notarized; it is not an official public installer. Do not install it as a trusted release. Keep Gatekeeper and other macOS protections enabled. If macOS rejects an app or runtime, stop.
 
-1. Open Converter-arm64.dmg and drag Converter.app into Applications.
-2. Eject the disk image and start Converter from Applications.
-3. Choose **Wine Runtime** and verify an existing authorized Wine Devel 11.23 installation as described in [RUNTIME.md](RUNTIME.md).
-4. Use **New Conversion** with the original Hello fixture before trying software you rely on.
+## When a trusted build is available
 
-An ad hoc development build may be blocked by Gatekeeper, especially after a download. Stop if macOS rejects the app or runtime. Obtain a trusted signed build or use the local developer workflow on an authorized Mac. Keep Gatekeeper, SIP, antivirus and quarantine protection enabled. Never enter credentials into an untrusted app.
+Use an Apple Silicon Mac running a supported macOS version. Check the release notes, source revision, signing status and published SHA256SUMS before opening the disk image. The converter is arm64; the current x86_64 Wine profile requires Rosetta. Converter does not include Wine or install Rosetta.
 
-Removing Converter.app does not remove wrappers, Wine or per-app prefixes. Back up saves and review the matching folder under Application Support before manually deleting any app data. Shared wrappers require the exact Wine installation. Linked wrappers also depend on the original Windows files.
+1. Verify the downloaded file with the publisher's matching SHA256SUMS.
+2. Open the DMG only if macOS accepts it under its normal security policy. Drag `Converter.app` to Applications, eject the image, then launch it from Applications.
+3. If macOS blocks the app or the external Wine runtime, do not bypass the warning or disable security. Stop and obtain a properly trusted build or contact the maintainer.
+4. Follow [runtime prerequisites](RUNTIME.md) to review and verify a separately obtained Wine runtime. Never download a runtime from an untrusted source.
+5. Start with a trusted, disposable test application and follow the consent-based steps in the [user guide](USER_GUIDE.md). Review the [Mac acceptance procedure](MAC_TEST.md) before relying on a conversion.
+
+Removing Converter.app does not remove generated wrappers, Wine or per-app prefixes. Back up saves and review the matching Application Support folder before deleting app data. Shared wrappers require the same verified Wine installation; linked wrappers also depend on the original Windows files.

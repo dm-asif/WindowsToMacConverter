@@ -1,6 +1,8 @@
 //! The desktop app and developer CLI share these operations. No importer runs guest code.
 pub mod analysis;
 pub mod files;
+#[cfg(any(test, target_os = "macos"))]
+mod installed;
 #[cfg(target_os = "macos")]
 pub mod native;
 pub mod package;
@@ -22,9 +24,15 @@ pub struct Failure {
 }
 pub fn fail(code: &'static str, msg: impl Into<String>) -> Failure {
     let recovery = match code {
-        "invalid_pe" => "Choose an intact portable Windows executable.",
+        "invalid_pe" => "Choose an intact Windows executable.",
         "unsupported" => {
-            "Choose a portable x86 or x64 GUI or console program. Installers and services need a different workflow."
+            "Choose a supported x86 or x64 Windows program. Drivers, services and MSI workflows are unsupported."
+        }
+        "selection" => {
+            "Open the app again and choose the installed program inside its C: drive. Your installation has been kept."
+        }
+        "busy" => {
+            "Finish the current installation or close the running application before trying again."
         }
         "runtime" => {
             "Select the unmodified Wine Devel 11.23 app from the pinned release. Check Rosetta and macOS requirements."
@@ -118,12 +126,17 @@ pub struct Request {
     pub expected: String,
     pub launcher: PathBuf,
     pub icon: PathBuf,
+    pub icon_exe: Option<PathBuf>,
     pub personal_rights: bool,
+    pub installer: bool,
+    pub previous_app: Option<PathBuf>,
 }
 pub fn dispatch(req: Request, j: &Job) -> Result<Value> {
     j.check()?;
     match req.op.as_str() {
         "analyze" | "validate" => Ok(serde_json::to_value(analysis::analyze(&req.input, j)?)?),
+        #[cfg(target_os = "macos")]
+        "inspect-wrapper" => native::inspect_wrapper(&req.input, j),
         "inspect-runtime" => runtime::inspect(&req.runtime, j),
         "estimate-storage" => Ok(serde_json::to_value(package::estimate(&req, j)?)?),
         "build-wrapper" | "export-dmg" => package::build(&req, j),

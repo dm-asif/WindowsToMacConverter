@@ -7,7 +7,7 @@ allowed = {".rs", ".toml", ".lock", ".h", ".c", ".swift", ".xcconfig", ".pbxproj
            ".xcscheme", ".plist", ".svg", ".png", ".py", ".sh", ".md", ".json", ".yml", ".txt"}
 fixtures = {f"{kind}-{arch}.exe" for kind in ("console", "windows") for arch in ("x86", "x86_64")}
 sources = list(root.glob("*.md")) + [root/"rust-toolchain.toml",root/".gitignore",root/"LICENSE",root/"SBOM.cdx.json"]
-for sub in ["rust","macOS","runtime","scripts","tests","docs",".github/workflows"]:
+for sub in ["rust","macOS","runtime","scripts","tests","docs",".github"]:
     for p in (root/sub).rglob("*"):
         if {"target","xcuserdata","__pycache__"}.intersection(p.parts) or not p.is_file():
             continue

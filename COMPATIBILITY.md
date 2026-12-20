@@ -1,6 +1,6 @@
 # Local compatibility register · 2026-12-18
 
-**No Windows application has a verified Mac launch or confirmed functionality in this snapshot.** No game or graphics backend has been validated. All four original Zig 0.14.1 fixtures were analyzed on Linux. Their SHA-256 values are recorded below. A static match with Goblin and the expected subsystem are the only guest findings.
+**The project owner reports observing VLC.exe running through Wine.** This is a user-reported observation, not an independently reproduced result or a general compatibility claim. No compatibility matrix has been established. The four original Zig 0.14.1 fixtures below were analyzed on Linux and have not been executed as Windows programs on a Mac. Their SHA-256 values are recorded below. A static match with Goblin and the expected subsystem is not guest execution evidence.
 
 | Fixture | Static finding | Mac packaging and execution |
 |---|---|---|

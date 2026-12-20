@@ -1,5 +1,0 @@
-১. ZIP extract করে GitHub Desktop দিয়ে extracted folder থেকে একটি Private repository তৈরি করো। README.md, rust, macOS এবং .github ফোল্ডার যেন সরাসরি repository root-এ থাকে। শুধু ZIP আপলোড করলে workflow চলবে না।
-২. Publish repository করার সময় Keep this code private চালু রাখো। Push করলে Actions চালু হতে পারে। Private repository-তে macOS runner-এর জন্য GitHub Actions মিনিট বা খরচ লাগতে পারে।
-৩. এই repository খুলে GitHub Copilot Agent-এ MASTER_PROMPT.txt-এর পুরো লেখা দাও। আগে থেকে build চললে আরেকটা চালাতে হবে না।
-৪. সফল হলে Actions → Apple Silicon development build → সফল run → Artifacts → Converter-arm64-development ডাউনলোড করে extract করো। ভেতরে Converter-arm64.dmg খুঁজে দেখো।
-৫. এটি ডেভেলপমেন্ট বিল্ড। macOS বাধা দিলে নিরাপত্তা ব্যবস্থা বন্ধ কোরো না। Mac-এ পরীক্ষার নিয়ম docs/MAC_TEST.md-তে আছে।

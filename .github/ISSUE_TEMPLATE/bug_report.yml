@@ -1,0 +1,58 @@
+name: Bug report
+description: Report a reproducible Converter issue.
+title: "[Bug]: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not attach Windows executables, Wine binaries, credentials, private data, or logs that have not been reviewed and redacted. Do not weaken macOS security to reproduce a problem.
+  - type: input
+    id: converter-version
+    attributes:
+      label: Converter version or source commit
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version/build and Mac model
+      description: Do not include your user name, device serial number, or local file paths.
+    validations:
+      required: true
+  - type: input
+    id: wine
+    attributes:
+      label: Wine runtime and version
+      description: State the publisher and version; do not upload the runtime.
+    validations:
+      required: false
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed result
+      description: Include error text and whether the app was installed or a guest was run. Redact logs and paths before sharing.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consent
+    attributes:
+      label: Report safety
+      options:
+        - label: I reviewed attached text for credentials, personal paths and private data, and attached no executable payloads or Wine binaries.
+          required: true
